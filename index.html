@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blake Burtzlaff's Property Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 50px auto;
+      background: white;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      color: #222;
+    }
+
+    p {
+      color: #555;
+    }
+
+    .section-title {
+      margin-top: 24px;
+      margin-bottom: 10px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #111;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e3e6ea;
+    }
+
+    .checkbox-group label,
+    .input-group label {
+      display: block;
+      margin: 12px 0;
+      font-size: 16px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: black;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 20px;
+      margin-right: 10px;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .results {
+      margin-top: 25px;
+      padding: 20px;
+      background: #f8f9fb;
+      border-radius: 12px;
+    }
+
+    .result-item {
+      margin-bottom: 12px;
+      font-size: 17px;
+    }
+
+    .subtle {
+      color: #666;
+      font-size: 14px;
+      margin-top: -4px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Blake Burtzlaff's Property Market Value Calculator</h1>
+    <p>Select the variables you know first. Then the calculator will only ask for those inputs.</p>
+
+    <div id="screen1">
+      <h2>What variables do you know?</h2>
+
+      <div class="section-title">Income / Operations</div>
+      <div class="checkbox-group">
+        <label><input type="checkbox" value="pgi" /> Potential Gross Income (PGI)</label>
+        <label><input type="checkbox" value="vacancyRate" /> Vacancy Rate (%)</label>
+        <label><input type="checkbox" value="opexRatio" /> OPEX Ratio (%)</label>
+        <label><input type="checkbox" value="noi" /> Net Operating Income (NOI)</label>
+      </div>
+
+      <div class="section-title">Valuation / Hold Assumptions</div>
+      <div class="checkbox-group">
+        <label><input type="checkbox" value="capRate" /> Cap Rate (%)</label>
+        <label><input type="checkbox" value="holdPeriod" /> Hold Period (Years)</label>
+        <label><input type="checkbox" value="growthRate" /> Annual NOI Growth Rate (%)</label>
+      </div>
+
+      <div class="section-title">Loan / Debt Variables</div>
+      <div class="checkbox-group">
+        <label><input type="checkbox" value="loanAmount" /> Loan Amount</label>
+        <label><input type="checkbox" value="interestRate" /> Interest Rate (%)</label>
+        <label><input type="checkbox" value="loanTerm" /> Loan Term / Amortization (Years)</label>
+        <label><input type="checkbox" value="debtService" /> Annual Debt Service</label>
+      </div>
+
+      <button onclick="goToInputs()">Continue</button>
+    </div>
+
+    <div id="screen2" class="hidden">
+      <h2>Enter Your Known Variables</h2>
+      <div id="dynamicInputs" class="input-group"></div>
+
+      <button onclick="calculateResults()">Calculate</button>
+      <button onclick="goBack()">Back</button>
+
+      <div id="results" class="results hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedVariables = [];
+
+    function addInput(container, id, labelText, placeholder, step = "any") {
+      container.innerHTML += `
+        <label>
+          ${labelText}
+          <input type="number" id="${id}" placeholder="${placeholder}" step="${step}" />
+        </label>
+      `;
+    }
+
+    function goToInputs() {
+      const checkedBoxes = document.querySelectorAll('#screen1 input[type="checkbox"]:checked');
+      selectedVariables = Array.from(checkedBoxes).map(box => box.value);
+
+      if (selectedVariables.length === 0) {
+        alert("Please select at least one variable.");
+        return;
+      }
+
+      const dynamicInputs = document.getElementById("dynamicInputs");
+      dynamicInputs.innerHTML = "";
+
+      const incomeVars = ["pgi", "vacancyRate", "opexRatio", "noi"];
+      const valuationVars = ["capRate", "holdPeriod", "growthRate"];
+      const loanVars = ["loanAmount", "interestRate", "loanTerm", "debtService"];
+
+      const hasIncome = selectedVariables.some(v => incomeVars.includes(v));
+      const hasValuation = selectedVariables.some(v => valuationVars.includes(v));
+      const hasLoan = selectedVariables.some(v => loanVars.includes(v));
+
+      if (hasIncome) {
+        dynamicInputs.innerHTML += `<div class="section-title">Income / Operations Inputs</div>`;
+        if (selectedVariables.includes("pgi")) addInput(dynamicInputs, "pgi", "Potential Gross Income (PGI)", "Enter PGI");
+        if (selectedVariables.includes("vacancyRate")) addInput(dynamicInputs, "vacancyRate", "Vacancy Rate (%)", "Enter vacancy rate");
+        if (selectedVariables.includes("opexRatio")) addInput(dynamicInputs, "opexRatio", "OPEX Ratio (%)", "Enter operating expense ratio");
+        if (selectedVariables.includes("noi")) addInput(dynamicInputs, "noi", "Net Operating Income (NOI)", "Enter NOI");
+      }
+
+      if (hasValuation) {
+        dynamicInputs.innerHTML += `<div class="section-title">Valuation / Hold Inputs</div>`;
+        if (selectedVariables.includes("capRate")) addInput(dynamicInputs, "capRate", "Cap Rate (%)", "Enter cap rate");
+        if (selectedVariables.includes("holdPeriod")) addInput(dynamicInputs, "holdPeriod", "Hold Period (Years)", "Enter hold period", "1");
+        if (selectedVariables.includes("growthRate")) addInput(dynamicInputs, "growthRate", "Annual NOI Growth Rate (%)", "Enter NOI growth rate");
+      }
+
+      if (hasLoan) {
+        dynamicInputs.innerHTML += `<div class="section-title">Loan / Debt Inputs</div>`;
+        dynamicInputs.innerHTML += `<div class="subtle">If loan amount, interest rate, and loan term are entered, the site can calculate annual debt service. Or you can enter debt service directly.</div>`;
+        if (selectedVariables.includes("loanAmount")) addInput(dynamicInputs, "loanAmount", "Loan Amount", "Enter loan amount");
+        if (selectedVariables.includes("interestRate")) addInput(dynamicInputs, "interestRate", "Interest Rate (%)", "Enter interest rate");
+        if (selectedVariables.includes("loanTerm")) addInput(dynamicInputs, "loanTerm", "Loan Term / Amortization (Years)", "Enter loan term", "1");
+        if (selectedVariables.includes("debtService")) addInput(dynamicInputs, "debtService", "Annual Debt Service", "Enter annual debt service");
+      }
+
+      document.getElementById("screen1").classList.add("hidden");
+      document.getElementById("screen2").classList.remove("hidden");
+    }
+
+    function goBack() {
+      document.getElementById("screen2").classList.add("hidden");
+      document.getElementById("screen1").classList.remove("hidden");
+      document.getElementById("results").classList.add("hidden");
+    }
+
+    function getInputValue(id, isPercent = false) {
+      const input = document.getElementById(id);
+      if (!input || input.value === "") return null;
+      const value = parseFloat(input.value);
+      if (isNaN(value)) return null;
+      return isPercent ? value / 100 : value;
+    }
+
+    function formatMoney(value) {
+      return `$${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function calculateAnnualDebtService(loanAmount, annualRate, years) {
+      if (loanAmount <= 0 || annualRate <= 0 || years <= 0) return null;
+
+      const monthlyRate = annualRate / 12;
+      const numberOfPayments = years * 12;
+
+      const monthlyPayment =
+        loanAmount *
+        (monthlyRate * Math.pow(1 + monthlyRate, numberOfPayments)) /
+        (Math.pow(1 + monthlyRate, numberOfPayments) - 1);
+
+      return monthlyPayment * 12;
+    }
+
+    function calculateResults() {
+      const resultsDiv = document.getElementById("results");
+      resultsDiv.innerHTML = "";
+
+      const pgi = getInputValue("pgi");
+      const vacancyRate = getInputValue("vacancyRate", true);
+      const opexRatio = getInputValue("opexRatio", true);
+      const noiDirect = getInputValue("noi");
+
+      const capRate = getInputValue("capRate", true);
+      const holdPeriod = getInputValue("holdPeriod");
+      const growthRate = getInputValue("growthRate", true);
+
+      const loanAmount = getInputValue("loanAmount");
+      const interestRate = getInputValue("interestRate", true);
+      const loanTerm = getInputValue("loanTerm");
+      const directDebtService = getInputValue("debtService");
+
+      let output = `<h2>Results</h2>`;
+
+      let egi = null;
+      let operatingExpenses = null;
+      let calculatedNOI = null;
+
+      if (pgi !== null && vacancyRate !== null && opexRatio !== null) {
+        const vacancyLoss = pgi * vacancyRate;
+        egi = pgi - vacancyLoss;
+        operatingExpenses = egi * opexRatio;
+        calculatedNOI = egi - operatingExpenses;
+
+        output += `<div class="result-item"><strong>Effective Gross Income (EGI):</strong> ${formatMoney(egi)}</div>`;
+        output += `<div class="result-item"><strong>Operating Expenses:</strong> ${formatMoney(operatingExpenses)}</div>`;
+        output += `<div class="result-item"><strong>Calculated NOI:</strong> ${formatMoney(calculatedNOI)}</div>`;
+      }
+
+      let finalNOI = null;
+
+      if (noiDirect !== null) {
+        finalNOI = noiDirect;
+        output += `<div class="result-item"><strong>NOI Used:</strong> ${formatMoney(finalNOI)}</div>`;
+      } else if (calculatedNOI !== null) {
+        finalNOI = calculatedNOI;
+      }
+
+      if (finalNOI !== null && capRate !== null && capRate > 0) {
+        const marketValue = finalNOI / capRate;
+        output += `<div class="result-item"><strong>Estimated Market Value:</strong> ${formatMoney(marketValue)}</div>`;
+      }
+
+      if (finalNOI !== null && holdPeriod !== null && growthRate !== null) {
+        const futureNOI = finalNOI * Math.pow((1 + growthRate), holdPeriod);
+        output += `<div class="result-item"><strong>Projected NOI at End of Hold Period:</strong> ${formatMoney(futureNOI)}</div>`;
+
+        if (capRate !== null && capRate > 0) {
+          const estimatedSalePrice = futureNOI / capRate;
+          output += `<div class="result-item"><strong>Estimated Sale Price at End of Hold:</strong> ${formatMoney(estimatedSalePrice)}</div>`;
+        }
+      }
+
+      let finalDebtService = null;
+
+      if (loanAmount !== null && interestRate !== null && loanTerm !== null) {
+        const calculatedDebtService = calculateAnnualDebtService(loanAmount, interestRate, loanTerm);
+
+        if (calculatedDebtService !== null) {
+          finalDebtService = calculatedDebtService;
+          output += `<div class="result-item"><strong>Calculated Annual Debt Service:</strong> ${formatMoney(finalDebtService)}</div>`;
+        }
+      }
+
+      if (directDebtService !== null) {
+        finalDebtService = directDebtService;
+        output += `<div class="result-item"><strong>Debt Service Used:</strong> ${formatMoney(finalDebtService)}</div>`;
+      }
+
+      if (finalNOI !== null && finalDebtService !== null) {
+        const beforeTaxCashFlow = finalNOI - finalDebtService;
+        output += `<div class="result-item"><strong>Before-Tax Cash Flow:</strong> ${formatMoney(beforeTaxCashFlow)}</div>`;
+      }
+
+      if (output === `<h2>Results</h2>`) {
+        output += `<div class="result-item">Not enough information yet to calculate results. Try selecting and entering more variables.</div>`;
+      }
+
+      resultsDiv.innerHTML = output;
+      resultsDiv.classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
